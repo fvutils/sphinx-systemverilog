@@ -588,9 +588,10 @@ class Writer:
               ORDER BY rk, sub, id LIMIT 1)
             WHERE given = 0""")
         # ... then a bare name that is unique in the database.
+        # (HAVING without GROUP BY would need SQLite 3.39; Ubuntu 22.04 has 3.37.)
         c.execute("""
             UPDATE ref SET target_id = (
-              SELECT min(o.id) FROM object o WHERE o.name = ref.lookup HAVING count(*) = 1)
+              SELECT CASE WHEN count(*) = 1 THEN min(o.id) END FROM object o WHERE o.name = ref.lookup)
             WHERE given = 0 AND target_id IS NULL AND instr(ref.lookup, '::') = 0""")
         c.execute("""
             UPDATE ref SET target_qname = o.qname, target_ns = o.ns,

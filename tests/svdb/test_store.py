@@ -253,6 +253,13 @@ def test_resolution_then_a_unique_bare_name():
     assert _base(db, "p::C") == "r::Only"
 
 
+def test_resolution_leaves_an_ambiguous_bare_name_alone():
+    db = _resolution_db(obj("s", "package", pos=3), obj("s::Only", "class"),
+                        obj("p::C", "class", detail={"extends": typeref("Only")}))
+    base = _base(db, "p::C")
+    assert base.name == "Only" and base.target is None
+
+
 def test_resolution_of_a_qualified_name_and_failure():
     db = _resolution_db(obj("p::C", "class", detail={"extends": typeref("r::Only")}),
                         obj("p::D", "class", pos=1, detail={"extends": typeref("Missing")}))

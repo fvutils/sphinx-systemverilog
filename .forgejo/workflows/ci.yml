@@ -124,6 +124,36 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  # Ubuntu 22.04's own Python has SQLite 3.37, the oldest one supported here.
+  # An interpreter from a tool cache or ivpm bundles a newer SQLite, so this job
+  # has to use the system python3; the first step fails if that ever stops
+  # being an old one.
+  test-old-sqlite:
+    name: Tests on SQLite 3.37 (Ubuntu 22.04)
+    runs-on: ubuntu-latest
+    container:
+      image: catthehacker/ubuntu:act-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check that this really is an old SQLite
+        run: /usr/bin/python3 -c "import sqlite3; print(sqlite3.sqlite_version); assert sqlite3.sqlite_version_info < (3, 38)"
+
+      - name: Install Graphviz
+        run: apt-get update -qq && apt-get install -y -qq graphviz
+
+      - name: Fetch elkjs
+        run: /usr/bin/python3 scripts/fetch_elkjs.py
+
+      - name: Set up a test environment
+        run: |
+          /usr/bin/python3 -m venv /tmp/venv
+          /tmp/venv/bin/pip install -q --upgrade pip
+          /tmp/venv/bin/pip install -q ".[dev]"
+
+      - name: Run unit and integration tests
+        run: /tmp/venv/bin/python -m pytest -m "unit or sphinx" -q
+
   docs:
     # Builds against the installed wheel, not the source tree: conf.py loads the
     # extension by name, so what gets documented is the artifact we ship.
@@ -225,7 +255,7 @@ jobs:
     if: >-
       needs.gate.outputs.authority == 'forgejo' &&
       startsWith(github.ref, 'refs/tags/v')
-    needs: [gate, build, docs]
+    needs: [gate, build, docs, test-old-sqlite]
     runs-on: ubuntu-latest
 
     steps:
